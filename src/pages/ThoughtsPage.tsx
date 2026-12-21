@@ -1,46 +1,29 @@
-import { useState, useEffect } from 'react'
+import { useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import type { Thought } from '../types/content'
 import ThoughtCard from '../components/ui/ThoughtCard'
 import AnimatedSection from '../components/ui/AnimatedSection'
+import { useThoughts } from '../hooks/useThoughts'
 
 function ThoughtsPage() {
-  const [thoughts, setThoughts] = useState<Thought[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { thoughts, loading, error, retry } = useThoughts()
 
   useEffect(() => {
-    async function fetchThoughts() {
-      try {
-        const res = await fetch('/api/thoughts')
-        const data = await res.json()
-        if (!res.ok) {
-          throw new Error(data.error || 'Failed to load thoughts')
-        }
-        setThoughts(data)
-      } catch (err: any) {
-        setError(err.message || 'Something went wrong')
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchThoughts()
     window.scrollTo({ top: 0 })
   }, [])
 
   return (
     <section className="py-24 md:py-32 min-h-screen bg-bg relative">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        
         {/* Back Link */}
         <AnimatedSection>
-          <a
-            href="/"
+          <Link
+            to="/"
             className="inline-flex items-center gap-2 text-sm text-secondary hover:text-accent transition-colors duration-200 mb-8 group"
           >
             <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform duration-200" />
             Back to Home
-          </a>
+          </Link>
         </AnimatedSection>
 
         {/* Header */}
@@ -59,15 +42,22 @@ function ThoughtsPage() {
         {/* Content */}
         <AnimatedSection delay={0.1}>
           {loading ? (
-            <div className="flex justify-center py-16">
-              <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin"></div>
+            <div className="flex justify-center py-16" role="status" aria-label="Loading thoughts">
+              <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />
             </div>
           ) : error ? (
-            <div className="bg-red-500/10 border border-red-500/20 text-red-400 p-6 rounded-lg text-center">
-              {error}
+            <div className="bg-card border border-border p-8 rounded-lg text-center">
+              <p className="text-secondary mb-4">{error}</p>
+              <button
+                type="button"
+                onClick={retry}
+                className="inline-flex items-center px-5 py-2.5 bg-accent text-bg text-sm font-semibold rounded-sm hover:bg-accent-hover transition-colors cursor-pointer"
+              >
+                Try Again
+              </button>
             </div>
           ) : thoughts.length === 0 ? (
-            <div className="text-secondary/60 text-center py-16">
+            <div className="text-secondary text-center py-16">
               No thoughts published yet.
             </div>
           ) : (
@@ -78,7 +68,6 @@ function ThoughtsPage() {
             </div>
           )}
         </AnimatedSection>
-
       </div>
     </section>
   )

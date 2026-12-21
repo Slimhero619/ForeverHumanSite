@@ -1,5 +1,5 @@
 import AnimatedSection from '../ui/AnimatedSection'
-import quoteBackground from '../../assets/images/quote-background.png'
+import quoteBackground from '../../assets/images/quote-background.webp'
 
 function QuoteSection() {
   return (
@@ -9,17 +9,22 @@ function QuoteSection() {
         <img
           src={quoteBackground}
           alt=""
-          className="w-full h-full object-cover"
+          loading="lazy"
+          decoding="async"
+          className="w-full h-full object-cover object-center"
           aria-hidden="true"
         />
-        <div className="absolute inset-0 bg-bg/75" />
+        <div className="absolute inset-0 bg-bg/60" />
       </div>
 
       {/* Content */}
       <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <AnimatedSection>
           {/* Gold quote marks */}
-          <span className="font-display text-6xl md:text-8xl text-accent/30 leading-none block mb-4">
+          <span
+            aria-hidden="true"
+            className="font-display text-6xl md:text-8xl text-accent/55 leading-none block mb-4"
+          >
             &ldquo;&rdquo;
           </span>
 

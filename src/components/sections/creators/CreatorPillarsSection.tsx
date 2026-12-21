@@ -5,7 +5,7 @@ import SectionHeading from '../../ui/SectionHeading'
 interface PillarItem {
   icon: React.ReactNode
   title: string
-  accentColor: 'gold' | 'sky' | 'gold'
+  accentColor: 'gold' | 'sky'
   items: string[]
 }
 

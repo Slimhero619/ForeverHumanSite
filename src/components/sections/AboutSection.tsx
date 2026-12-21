@@ -1,17 +1,17 @@
 import Button from '../ui/Button'
 import SectionHeading from '../ui/SectionHeading'
 import AnimatedSection from '../ui/AnimatedSection'
-import aboutPortrait from '../../assets/images/about-portrait2.png'
-import codingNighttime from '../../assets/images/coding-nighttime.png'
-import brazilBackdrop from '../../assets/images/brazil-backdrop.png'
-import readingRooftop from '../../assets/images/reading-rooftop.png'
+import aboutPortrait from '../../assets/images/about-portrait2.webp'
+import codingNighttime from '../../assets/images/coding-nighttime.webp'
+import brazilBackdrop from '../../assets/images/brazil-backdrop.webp'
+import readingRooftop from '../../assets/images/reading-rooftop.webp'
 
 function AboutSection() {
   return (
     <section id="about" className="py-16 md:py-24" aria-labelledby="about-title">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <AnimatedSection>
-          <SectionHeading title="About Drake" />
+          <SectionHeading id="about-title" title="About Drake" />
         </AnimatedSection>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16">
@@ -50,8 +50,8 @@ function AboutSection() {
                 Because being human means learning, falling short, adjusting, and still choosing to move forward.
               </p>
               <div>
-                <Button href="#" variant="primary" className="text-sm">
-                  More About The Show
+                <Button href="#episodes" variant="primary" className="text-sm">
+                  Explore Episodes
                 </Button>
               </div>
             </div>
@@ -64,6 +64,8 @@ function AboutSection() {
                 <img
                   src={aboutPortrait}
                   alt="Drake — host of Forever Human"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -71,6 +73,8 @@ function AboutSection() {
                 <img
                   src={codingNighttime}
                   alt="Drake coding at night"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -78,6 +82,8 @@ function AboutSection() {
                 <img
                   src={brazilBackdrop}
                   alt="Drake in Brazil"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -85,6 +91,8 @@ function AboutSection() {
                 <img
                   src={readingRooftop}
                   alt="Drake reading on a rooftop"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </div>

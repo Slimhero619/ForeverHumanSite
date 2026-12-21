@@ -1,11 +1,13 @@
 import type { Episode } from '../types/content'
 
-import episodeThumbnail1 from '../assets/images/episode-thumbnail-1.png'
-import episodeThumbnail2 from '../assets/images/episode-thumbnail-2.png'
-import episodeThumbnail3 from '../assets/images/episode-thumbnail-3.png'
-import episodeThumbnail4 from '../assets/images/episode-thumbnail-4.png'
-import episodeThumbnail5 from '../assets/images/episode-thumbnail-5.png'
-import episodeThumbnail6 from '../assets/images/episode-thumbnail-6.png'
+import episodeThumbnail1 from '../assets/images/episode-thumbnail-1.webp'
+import episodeThumbnail2 from '../assets/images/episode-thumbnail-2.webp'
+import episodeThumbnail3 from '../assets/images/episode-thumbnail-3.webp'
+import episodeThumbnail4 from '../assets/images/episode-thumbnail-4.webp'
+import episodeThumbnail5 from '../assets/images/episode-thumbnail-5.webp'
+import episodeThumbnail6 from '../assets/images/episode-thumbnail-6.webp'
+
+const CHANNEL_URL = 'https://www.youtube.com/@foreverhumanpodcast'
 
 export const featuredEpisode: Episode = {
   id: 1,
@@ -14,7 +16,7 @@ export const featuredEpisode: Episode = {
   description:
     "Discipline isn't about motivation. It's about who you decide to become when no one is watching. We break down how daily choices create a new identity that lasts.",
   thumbnail: episodeThumbnail1,
-  youtubeUrl: '#',
+  youtubeUrl: CHANNEL_URL,
   spotifyUrl: '#',
   applePodcastsUrl: '#',
   duration: '45:32',
@@ -24,11 +26,11 @@ export const episodes: Episode[] = [
   {
     id: 2,
     number: 'EP 026',
-    title: 'Discipline Is How You Build A New Identity',
+    title: 'Showing Up When Nobody Is Watching',
     description:
-      'How small, repeated decisions shape who you become over time.',
-    thumbnail: episodeThumbnail1,
-    youtubeUrl: '#',
+      'How quiet consistency builds real confidence and long-term momentum.',
+    thumbnail: episodeThumbnail6,
+    youtubeUrl: CHANNEL_URL,
     spotifyUrl: '#',
     applePodcastsUrl: '#',
     duration: '42:15',
@@ -40,7 +42,7 @@ export const episodes: Episode[] = [
     description:
       'Why knowing what to do and doing it are two very different things.',
     thumbnail: episodeThumbnail2,
-    youtubeUrl: '#',
+    youtubeUrl: CHANNEL_URL,
     spotifyUrl: '#',
     applePodcastsUrl: '#',
     duration: '38:44',
@@ -52,7 +54,7 @@ export const episodes: Episode[] = [
     description:
       'Cutting through distractions to focus on what actually matters.',
     thumbnail: episodeThumbnail3,
-    youtubeUrl: '#',
+    youtubeUrl: CHANNEL_URL,
     spotifyUrl: '#',
     applePodcastsUrl: '#',
     duration: '41:20',
@@ -64,7 +66,7 @@ export const episodes: Episode[] = [
     description:
       "Time isn't the problem. Clarity is. Here's how to find your direction.",
     thumbnail: episodeThumbnail4,
-    youtubeUrl: '#',
+    youtubeUrl: CHANNEL_URL,
     spotifyUrl: '#',
     applePodcastsUrl: '#',
     duration: '36:55',
@@ -76,7 +78,7 @@ export const episodes: Episode[] = [
     description:
       'Small choices compound into massive results. We explore how.',
     thumbnail: episodeThumbnail5,
-    youtubeUrl: '#',
+    youtubeUrl: CHANNEL_URL,
     spotifyUrl: '#',
     applePodcastsUrl: '#',
     duration: '44:10',
@@ -87,8 +89,8 @@ export const episodes: Episode[] = [
     title: 'Comfort Is the Enemy of Growth',
     description:
       'Why staying comfortable is the fastest way to stop growing.',
-    thumbnail: episodeThumbnail6,
-    youtubeUrl: '#',
+    thumbnail: episodeThumbnail1,
+    youtubeUrl: CHANNEL_URL,
     spotifyUrl: '#',
     applePodcastsUrl: '#',
     duration: '39:30',

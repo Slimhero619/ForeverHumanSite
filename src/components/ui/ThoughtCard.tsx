@@ -7,12 +7,10 @@ interface ThoughtCardProps {
 function ThoughtCard({ thought }: ThoughtCardProps) {
   const formatDate = (dateStr: string) => {
     if (!dateStr) return ''
-    try {
-      const options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }
-      return new Date(dateStr).toLocaleDateString('en-US', options)
-    } catch {
-      return dateStr
-    }
+    const parsed = new Date(dateStr)
+    if (Number.isNaN(parsed.getTime())) return dateStr
+    const options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }
+    return parsed.toLocaleDateString('en-US', options)
   }
 
   return (
@@ -31,9 +29,11 @@ function ThoughtCard({ thought }: ThoughtCardProps) {
               {thought.category}
             </span>
           )}
-          <time className="text-xs text-secondary">
-            {formatDate(thought.date)}
-          </time>
+          {thought.date && (
+            <time dateTime={thought.date} className="text-xs text-secondary">
+              {formatDate(thought.date)}
+            </time>
+          )}
         </div>
         <h3 className="text-lg font-semibold text-primary group-hover:text-accent transition-colors duration-300">
           {thought.title}

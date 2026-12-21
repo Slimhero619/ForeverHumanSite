@@ -29,22 +29,24 @@ function LatestEpisodeSection({ episode }: LatestEpisodeSectionProps) {
   const featuredEpisode = episode ?? staticFeaturedEpisode
 
   return (
-    <section id="latest-episode" className="py-16 md:py-24" aria-labelledby="latest-episode-title">
+    <section id="latest-episode" className="py-16 md:py-24" aria-labelledby="latest-episode-heading">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <AnimatedSection>
-          <SectionHeading title="Latest Episode" />
+          <SectionHeading id="latest-episode-heading" title="Latest Episode" />
         </AnimatedSection>
 
         <AnimatedSection delay={0.1}>
           <div className="bg-card border border-border rounded-lg overflow-hidden grid grid-cols-1 lg:grid-cols-2 gap-0">
             {/* Thumbnail */}
-            <div className="relative aspect-video lg:aspect-auto overflow-hidden">
+            <div className="relative aspect-video overflow-hidden">
               <img
                 src={featuredEpisode.thumbnail}
                 alt={featuredEpisode.title}
-                className="w-full h-full object-cover"
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover object-top"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-bg/60 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-bg/75 via-bg/15 to-transparent" />
 
               {/* Episode badge */}
               <span className="absolute top-4 left-4 bg-accent text-bg text-xs font-bold px-3 py-1 rounded-sm uppercase tracking-wider">
@@ -52,16 +54,18 @@ function LatestEpisodeSection({ episode }: LatestEpisodeSectionProps) {
               </span>
 
               {/* Title overlay on image */}
-              <div className="absolute bottom-0 left-0 right-0 p-6">
+              <div className="absolute bottom-0 left-0 right-0 p-5 md:p-6">
                 <h3
                   id="latest-episode-title"
-                  className="font-display text-3xl md:text-4xl tracking-wide text-primary leading-tight"
+                  className="font-display text-2xl sm:text-3xl md:text-4xl tracking-wide text-primary leading-tight"
                 >
                   {featuredEpisode.title}
                 </h3>
-                <span className="inline-block mt-2 text-sm text-secondary/80 bg-bg/50 backdrop-blur-sm px-2 py-0.5 rounded-sm">
-                  {featuredEpisode.duration}
-                </span>
+                {featuredEpisode.duration && (
+                  <span className="inline-block mt-2 text-sm text-secondary bg-bg/70 backdrop-blur-sm px-2 py-0.5 rounded-sm">
+                    {featuredEpisode.duration}
+                  </span>
+                )}
               </div>
             </div>
 

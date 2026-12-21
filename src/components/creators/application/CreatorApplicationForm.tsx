@@ -165,7 +165,13 @@ function CreatorApplicationForm() {
     e.preventDefault()
     setSubmitError(null)
 
-    if (!validate()) return
+    if (!validate()) {
+      window.setTimeout(() => {
+        const firstError = document.querySelector<HTMLElement>('.text-red-400')
+        firstError?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      }, 0)
+      return
+    }
 
     setIsSubmitting(true)
 
@@ -191,16 +197,17 @@ function CreatorApplicationForm() {
         }),
       })
 
-      const data = await res.json()
+      const contentType = res.headers.get('content-type') || ''
+      const data = contentType.includes('application/json') ? await res.json() : null
 
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to submit application.')
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || 'Failed to submit application.')
       }
 
       setIsSubmitted(true)
       window.scrollTo({ top: 100, behavior: 'smooth' })
-    } catch (err: any) {
-      console.error('[Creator Application Submit Error]', err.message || err)
+    } catch (err: unknown) {
+      console.error('[Creator Application Submit Error]', err instanceof Error ? err.message : String(err))
       setSubmitError("We couldn't submit your application right now. Please try again.")
     } finally {
       setIsSubmitting(false)

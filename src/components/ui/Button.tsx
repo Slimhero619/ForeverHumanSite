@@ -1,4 +1,7 @@
 import { motion } from 'framer-motion'
+import { Link } from 'react-router-dom'
+
+const MotionLink = motion.create(Link)
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost'
 
@@ -46,6 +49,22 @@ function Button({ children, variant = 'primary', className = '', icon, disabled,
   )
 
   if ('href' in rest && rest.href) {
+    const isInternalRoute =
+      rest.href.startsWith('/') && !rest.href.startsWith('//') && !rest.href.includes('#')
+
+    if (isInternalRoute) {
+      return (
+        <MotionLink
+          to={rest.href}
+          className={combinedStyles}
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
+        >
+          {content}
+        </MotionLink>
+      )
+    }
+
     return (
       <motion.a
         href={rest.href}

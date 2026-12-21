@@ -3,17 +3,31 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 
 // In-memory cache for YouTube responses on warm serverless instances.
 const YOUTUBE_CACHE_TTL_MS = 30 * 60 * 1000 // 30 minutes
+const FETCH_TIMEOUT_MS = 8_000
 let youtubeCache: { data: string; timestamp: number } | null = null
 
-export default async function handler(req: IncomingMessage, res: ServerResponse) {
-  // Enable CORS
-  res.setHeader('Access-Control-Allow-Origin', '*')
+function setCorsHeaders(req: IncomingMessage, res: ServerResponse) {
+  const allowedOrigin = process.env.ALLOWED_ORIGIN
+  if (allowedOrigin && req.headers.origin === allowedOrigin) {
+    res.setHeader('Access-Control-Allow-Origin', allowedOrigin)
+    res.setHeader('Vary', 'Origin')
+  }
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+}
+
+export default async function handler(req: IncomingMessage, res: ServerResponse) {
+  setCorsHeaders(req, res)
 
   if (req.method === 'OPTIONS') {
-    res.writeHead(200)
+    res.writeHead(204)
     res.end()
+    return
+  }
+
+  if (req.method !== 'GET') {
+    res.writeHead(405, { 'Content-Type': 'application/json', Allow: 'GET, OPTIONS' })
+    res.end(JSON.stringify({ error: 'Method Not Allowed' }))
     return
   }
 
@@ -21,8 +35,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const youtubeChannelId = process.env.YOUTUBE_CHANNEL_ID
 
   if (!youtubeApiKey || !youtubeChannelId) {
+    console.error('[YouTube API] YouTube environment variables missing.')
     res.writeHead(500, { 'Content-Type': 'application/json' })
-    res.end(JSON.stringify({ error: 'YouTube credentials are not configured.' }))
+    res.end(JSON.stringify({ error: 'Episodes are temporarily unavailable.' }))
     return
   }
 
@@ -30,6 +45,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   if (youtubeCache && Date.now() - youtubeCache.timestamp < YOUTUBE_CACHE_TTL_MS) {
     res.writeHead(200, {
       'Content-Type': 'application/json',
+      'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600',
       'X-Cache': 'HIT',
     })
     res.end(youtubeCache.data)
@@ -37,8 +53,6 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
 
   try {
-    // Step 1: Search for the latest videos on the channel.
-    // We request 7 results: 1 for the featured section + 6 for the grid.
     const searchUrl = new URL('https://www.googleapis.com/youtube/v3/search')
     searchUrl.searchParams.set('key', youtubeApiKey)
     searchUrl.searchParams.set('channelId', youtubeChannelId)
@@ -47,43 +61,44 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     searchUrl.searchParams.set('maxResults', '7')
     searchUrl.searchParams.set('type', 'video')
 
-    const searchRes = await fetch(searchUrl.toString())
+    const searchRes = await fetch(searchUrl.toString(), {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    })
     if (!searchRes.ok) {
       throw new Error(`YouTube search API returned ${searchRes.status}`)
     }
     const searchData: any = await searchRes.json()
-    const items = searchData.items || []
+    const items = (searchData.items || []).filter((item: any) => Boolean(item?.id?.videoId))
 
     if (items.length === 0) {
       throw new Error('No videos found on the channel.')
     }
 
-    // Collect video IDs so we can fetch durations in one batch call.
     const videoIds = items.map((item: any) => item.id.videoId).join(',')
 
-    // Step 2: Fetch contentDetails (for duration) and statistics.
     const videosUrl = new URL('https://www.googleapis.com/youtube/v3/videos')
     videosUrl.searchParams.set('key', youtubeApiKey)
     videosUrl.searchParams.set('id', videoIds)
     videosUrl.searchParams.set('part', 'contentDetails,snippet')
 
-    const videosRes = await fetch(videosUrl.toString())
+    const videosRes = await fetch(videosUrl.toString(), {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    })
     if (!videosRes.ok) {
       throw new Error(`YouTube videos API returned ${videosRes.status}`)
     }
     const videosData: any = await videosRes.json()
 
-    // Build a lookup map of video ID → duration
     const durationMap: Record<string, string> = {}
     for (const video of videosData.items || []) {
-      durationMap[video.id] = formatIsoDuration(video.contentDetails?.duration || '')
+      if (video?.id) {
+        durationMap[video.id] = formatIsoDuration(video.contentDetails?.duration || '')
+      }
     }
 
-    // Step 3: Map the YouTube data into the Episode shape the frontend expects.
     const episodes = items.map((item: any, index: number) => {
       const videoId = item.id.videoId
-      const snippet = item.snippet
-      // Use the highest-quality thumbnail available
+      const snippet = item.snippet || {}
       const thumbnail =
         snippet.thumbnails?.maxres?.url ||
         snippet.thumbnails?.high?.url ||
@@ -105,19 +120,18 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     })
 
     const json = JSON.stringify(episodes)
-
-    // Cache the response
     youtubeCache = { data: json, timestamp: Date.now() }
 
     res.writeHead(200, {
       'Content-Type': 'application/json',
+      'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600',
       'X-Cache': 'MISS',
     })
     res.end(json)
-  } catch (err: any) {
-    console.error('[YouTube API]', err.message || err)
+  } catch (err: unknown) {
+    console.error('[YouTube API Error]', err instanceof Error ? err.message : String(err))
     res.writeHead(500, { 'Content-Type': 'application/json' })
-    res.end(JSON.stringify({ error: err.message || 'Failed to fetch YouTube data.' }))
+    res.end(JSON.stringify({ error: 'Failed to fetch episodes.' }))
   }
 }
 

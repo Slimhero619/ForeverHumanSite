@@ -1,11 +1,12 @@
 /**
  * Decode HTML entities in a string (e.g. &#39; → ', &amp; → &).
  *
- * Uses a temporary textarea element so the browser handles *all* named and
- * numeric HTML entities — not just the handful we know about today.
+ * Uses DOMParser instead of assigning external strings to innerHTML on a
+ * live DOM element, with a type guard for non-string or non-DOM callers.
  */
 export function decodeHtmlEntities(text: string): string {
-  const textarea = document.createElement('textarea')
-  textarea.innerHTML = text
-  return textarea.value
+  if (typeof text !== 'string' || text.length === 0) return ''
+  if (typeof DOMParser === 'undefined') return text
+  const doc = new DOMParser().parseFromString(text, 'text/html')
+  return doc.documentElement.textContent ?? text
 }

@@ -1,20 +1,44 @@
 import { motion } from 'framer-motion'
-import * as Icons from 'lucide-react'
+import {
+  Brain,
+  Fingerprint,
+  Shield,
+  Compass,
+  Trophy,
+  Cpu,
+  TrendingUp,
+  RotateCcw,
+  Search,
+  BookOpen,
+  Crown,
+  type LucideIcon,
+} from 'lucide-react'
 import type { Topic } from '../../types/content'
+
+const TOPIC_ICONS: Record<string, LucideIcon> = {
+  Brain,
+  Fingerprint,
+  Shield,
+  Compass,
+  Trophy,
+  Cpu,
+  TrendingUp,
+  RotateCcw,
+  Search,
+  BookOpen,
+  Crown,
+}
 
 interface TopicCardProps {
   topic: Topic
 }
 
 function TopicCard({ topic }: TopicCardProps) {
-  const IconComponent = Icons[topic.icon as keyof typeof Icons] as React.ComponentType<{
-    size?: number
-    className?: string
-  }> | undefined
+  const IconComponent = TOPIC_ICONS[topic.icon]
 
   return (
     <motion.div
-      className="flex flex-col items-center gap-3 group cursor-pointer"
+      className="flex flex-col items-center gap-3 group"
       whileHover={{ y: -4 }}
       transition={{ duration: 0.2 }}
     >

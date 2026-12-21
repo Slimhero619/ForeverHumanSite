@@ -1,14 +1,14 @@
 import { Play } from 'lucide-react'
 import Button from '../ui/Button'
 import AnimatedSection from '../ui/AnimatedSection'
-import heroBackground from '../../assets/images/hero-background2.png'
-import foreverHumanLogo from '../../assets/images/main-logo-img.png'
+import heroBackground from '../../assets/images/hero-background2.webp'
+import foreverHumanLogo from '../../assets/images/main-logo-img.webp'
 
 function HeroSection() {
   return (
     <section
       id="hero"
-      className="relative min-h-screen flex items-center justify-start overflow-hidden"
+      className="relative min-h-[100svh] flex items-center justify-start overflow-hidden"
       aria-labelledby="hero-title"
     >
       {/* Background Image */}
@@ -16,7 +16,9 @@ function HeroSection() {
         <img
           src={heroBackground}
           alt=""
-          className="w-full h-full object-cover"
+          fetchPriority="high"
+          decoding="async"
+          className="w-full h-full object-cover object-[72%_20%] sm:object-center"
           aria-hidden="true"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-bg via-bg/85 to-bg/40" />
@@ -24,22 +26,22 @@ function HeroSection() {
       </div>
 
       {/* Content */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-20 w-full">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16 md:pt-28 md:pb-20 w-full">
         <AnimatedSection>
           {/* Hidden h1 for SEO/accessibility */}
           <h1 id="hero-title" className="sr-only">Forever Human Podcast</h1>
 
-          {/* Logo — sole hero title, large and left-aligned */}
+          {/* Logo — responsive so it never clips on mobile and keeps CTAs above desktop fold */}
           <img
             src={foreverHumanLogo}
             alt="Forever Human"
+            fetchPriority="high"
+            decoding="async"
+            className="h-auto mb-5"
             style={{
-              width: 'clamp(700px, 80vw, 1400px)',
-              minWidth: '700px',
-              maxWidth: 'none',
-              height: 'auto',
+              width: '100%',
+              maxWidth: '620px',
               filter: 'invert(72%) sepia(45%) saturate(520%) hue-rotate(4deg) brightness(100%)',
-              marginBottom: '1.5rem',
             }}
           />
 

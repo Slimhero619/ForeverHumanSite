@@ -12,7 +12,7 @@ function TopicsSection() {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <AnimatedSection>
-          <SectionHeading title="Topics We Explore" />
+          <SectionHeading id="topics-title" title="Topics We Explore" />
         </AnimatedSection>
 
         <AnimatedSection delay={0.1}>

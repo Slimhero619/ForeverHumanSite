@@ -100,6 +100,8 @@ function Navbar() {
             className="lg:hidden p-2 text-primary"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="mobile-nav"
           >
             {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
@@ -110,6 +112,7 @@ function Navbar() {
       <AnimatePresence>
         {isMobileMenuOpen && (
           <motion.nav
+            id="mobile-nav"
             className="lg:hidden bg-bg/95 backdrop-blur-xl border-t border-border"
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}

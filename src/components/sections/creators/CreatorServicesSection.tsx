@@ -25,7 +25,7 @@ const services: ServiceOffer[] = [
       'Creator roadmap',
       'Initial technical support',
     ],
-    ctaLabel: 'Learn More',
+    ctaLabel: 'Apply',
     ctaVariant: 'secondary',
     ctaHref: '/creators/apply?service=launch',
   },
@@ -90,7 +90,7 @@ function CreatorServicesSection() {
               <div
                 className={`relative h-full rounded-2xl p-8 transition-all duration-300 flex flex-col justify-between ${
                   service.highlighted
-                    ? 'bg-card border-2 border-accent/70 shadow-2xl shadow-accent/5 ring-1 ring-accent/30 scale-102 lg:-translate-y-2'
+                    ? 'bg-card border-2 border-accent/70 shadow-2xl shadow-accent/5 ring-1 ring-accent/30 lg:scale-102 lg:-translate-y-2'
                     : 'bg-card border border-border hover:border-accent/30'
                 }`}
               >

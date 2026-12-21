@@ -2,6 +2,9 @@
 import { Client } from '@notionhq/client'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
+const MAX_BODY_BYTES = 50_000
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 // Valid Notion Option Sets
 const VALID_STAGES = new Set([
   'Planning to start',
@@ -49,45 +52,92 @@ const VALID_PLATFORMS = new Set([
   'Not creating yet',
 ])
 
-// Helper to parse JSON body from incoming HTTP request stream
-async function getRequestBody(req: IncomingMessage): Promise<any> {
-  if ('body' in req && typeof (req as any).body === 'object' && (req as any).body !== null) {
-    return (req as any).body
+class HttpError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+function isValidHttpUrl(value: string): boolean {
+  if (value.length > 2048) return false
+  try {
+    const parsed = new URL(value)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+function setCorsHeaders(req: IncomingMessage, res: ServerResponse) {
+  const allowedOrigin = process.env.ALLOWED_ORIGIN
+  if (allowedOrigin && req.headers.origin === allowedOrigin) {
+    res.setHeader('Access-Control-Allow-Origin', allowedOrigin)
+    res.setHeader('Vary', 'Origin')
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+}
+
+// Helper to parse JSON body from incoming HTTP request stream with byte limit
+async function getRequestBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+  if ('body' in req && typeof (req as { body?: unknown }).body === 'object' && (req as { body?: unknown }).body !== null) {
+    return (req as { body: Record<string, unknown> }).body
   }
   return new Promise((resolve, reject) => {
-    let body = ''
-    req.on('data', (chunk) => {
-      body += chunk.toString()
-      if (body.length > 50000) {
-        reject(new Error('Payload size exceeded limit'))
+    const chunks: Buffer[] = []
+    let totalBytes = 0
+    let finished = false
+
+    req.on('data', (chunk: Buffer | string) => {
+      if (finished) return
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+      totalBytes += buf.length
+      if (totalBytes > MAX_BODY_BYTES) {
+        finished = true
+        req.destroy()
+        reject(new HttpError(413, 'Payload too large.'))
+        return
       }
+      chunks.push(buf)
     })
+
     req.on('end', () => {
+      if (finished) return
+      finished = true
       try {
-        resolve(body ? JSON.parse(body) : {})
+        const raw = Buffer.concat(chunks).toString('utf8')
+        const parsed = raw ? JSON.parse(raw) : {}
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+          reject(new HttpError(400, 'Invalid JSON payload.'))
+          return
+        }
+        resolve(parsed as Record<string, unknown>)
       } catch {
-        reject(new Error('Invalid JSON payload'))
+        reject(new HttpError(400, 'Invalid JSON payload.'))
       }
     })
-    req.on('error', (err) => reject(err))
+
+    req.on('error', (err) => {
+      if (finished) return
+      finished = true
+      reject(err)
+    })
   })
 }
 
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
-  // CORS Headers
-  res.setHeader('Access-Control-Allow-Origin', '*')
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+  setCorsHeaders(req, res)
 
   if (req.method === 'OPTIONS') {
-    res.writeHead(200)
+    res.writeHead(204)
     res.end()
     return
   }
 
-  // Reject non-POST requests
   if (req.method !== 'POST') {
-    res.writeHead(405, { 'Content-Type': 'application/json' })
+    res.writeHead(405, { 'Content-Type': 'application/json', Allow: 'POST, OPTIONS' })
     res.end(JSON.stringify({ success: false, error: 'Method Not Allowed' }))
     return
   }
@@ -96,7 +146,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     const data = await getRequestBody(req)
 
     // Honeypot Protection: If 'website' field is populated, return generic 200 without writing to Notion
-    if (data.website && typeof data.website === 'string' && data.website.trim() !== '') {
+    if (typeof data.website === 'string' && data.website.trim() !== '') {
       res.writeHead(200, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify({ success: true }))
       return
@@ -113,26 +163,41 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     const serviceInterest = typeof data.serviceInterest === 'string' ? data.serviceInterest.trim() : ''
     const entryPoint = typeof data.entryPoint === 'string' ? data.entryPoint.trim() : ''
 
-    const platforms = Array.isArray(data.platforms) ? data.platforms : []
-    const helpNeeded = Array.isArray(data.helpNeeded) ? data.helpNeeded : []
+    const rawPlatforms = Array.isArray(data.platforms) ? data.platforms : []
+    const rawHelpNeeded = Array.isArray(data.helpNeeded) ? data.helpNeeded : []
 
-    // Basic Format & Size Restrictions
-    const isEmailValid = email.length > 3 && email.length < 254 && email.includes('@')
+    const isStringsOnly = (arr: unknown[]): arr is string[] => arr.every((item) => typeof item === 'string')
+    if (!isStringsOnly(rawPlatforms) || !isStringsOnly(rawHelpNeeded)) {
+      res.writeHead(400, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ success: false, error: 'Invalid application data.' }))
+      return
+    }
+
+    const platforms = Array.from(new Set(rawPlatforms))
+    const helpNeeded = Array.from(new Set(rawHelpNeeded))
+
+    const isEmailValid = email.length > 3 && email.length < 254 && EMAIL_REGEX.test(email)
     const isNameValid = fullName.length > 0 && fullName.length <= 100
+    const isCreatorNameValid = creatorName.length <= 100
+    const isProfileLinkValid = profileLink === '' || isValidHttpUrl(profileLink)
     const isStageValid = VALID_STAGES.has(creatorStage)
     const isServiceValid = VALID_SERVICES.has(serviceInterest)
     const isEntryPointValid = VALID_ENTRY_POINTS.has(entryPoint)
     const isGoalValid = goal.length > 0 && goal.length <= 2000
-    const isHelpValid = helpNeeded.length > 0 && helpNeeded.every((item: string) => VALID_HELP.has(item))
-    const isPlatformsValid = platforms.every((item: string) => VALID_PLATFORMS.has(item))
+    const isBlockersValid = blockers.length <= 2000
+    const isHelpValid = helpNeeded.length > 0 && helpNeeded.length <= VALID_HELP.size && helpNeeded.every((item) => VALID_HELP.has(item))
+    const isPlatformsValid = platforms.length <= VALID_PLATFORMS.size && platforms.every((item) => VALID_PLATFORMS.has(item))
 
     if (
       !isNameValid ||
       !isEmailValid ||
+      !isCreatorNameValid ||
+      !isProfileLinkValid ||
       !isStageValid ||
       !isServiceValid ||
       !isEntryPointValid ||
       !isGoalValid ||
+      !isBlockersValid ||
       !isHelpValid ||
       !isPlatformsValid
     ) {
@@ -152,20 +217,19 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       return
     }
 
-    // Call Notion SDK to create page
     const notion = new Client({ auth: token })
 
     await notion.pages.create({
       parent: { type: 'data_source_id', data_source_id: databaseId },
       properties: {
-        'Status': { select: { name: 'New' } },
+        Status: { select: { name: 'New' } },
         'Full Name': { title: [{ text: { content: fullName } }] },
-        'Email': { email: email },
+        Email: { email },
         'Creator Name': { rich_text: [{ text: { content: creatorName } }] },
-        'Platforms': { multi_select: platforms.map((p: string) => ({ name: p })) },
+        Platforms: { multi_select: platforms.map((p) => ({ name: p })) },
         'Profile Link': profileLink ? { url: profileLink } : { url: null },
         'Creator Stage': { select: { name: creatorStage } },
-        'Help Needed': { multi_select: helpNeeded.map((h: string) => ({ name: h })) },
+        'Help Needed': { multi_select: helpNeeded.map((h) => ({ name: h })) },
         '3–6 Month Goal': { rich_text: [{ text: { content: goal } }] },
         'Current Blockers': { rich_text: [{ text: { content: blockers } }] },
         'Service Interest': { select: { name: serviceInterest } },
@@ -175,11 +239,17 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
     res.writeHead(200, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify({ success: true }))
-  } catch (err: any) {
+  } catch (err: unknown) {
+    if (err instanceof HttpError) {
+      res.writeHead(err.status, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ success: false, error: err.message }))
+      return
+    }
+    const e = err as { code?: string; message?: string; status?: number; statusCode?: number }
     console.error('[Creator Application API Error]', {
-      code: err.code || 'UNKNOWN',
-      message: err.message || String(err),
-      status: err.status || err.statusCode || undefined,
+      code: e.code || 'UNKNOWN',
+      message: e.message || String(err),
+      status: e.status || e.statusCode || undefined,
     })
     res.writeHead(500, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify({ success: false, error: 'Failed to process application.' }))
