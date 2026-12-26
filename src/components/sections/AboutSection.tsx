@@ -1,14 +1,25 @@
+import { useEffect } from 'react'
+import './PortraitFade.css'
 import Button from '../ui/Button'
 import SectionHeading from '../ui/SectionHeading'
 import AnimatedSection from '../ui/AnimatedSection'
-import aboutPortrait from '../../assets/images/about-portrait2.webp'
-import codingNighttime from '../../assets/images/coding-nighttime.webp'
-import brazilBackdrop from '../../assets/images/brazil-backdrop.webp'
-import readingRooftop from '../../assets/images/reading-rooftop.webp'
+import drakePhoto from '../../assets/images/drake-forever-human.webp'
 
 function AboutSection() {
+  // Wait for the fonts above the portrait to settle before positioning a direct link.
+  useEffect(() => {
+    if (window.location.hash !== '#about') return
+    let cancelled = false
+    void document.fonts.ready.then(() => {
+      if (!cancelled && window.location.hash === '#about' && window.scrollY === 0) {
+        document.getElementById('about')?.scrollIntoView({ behavior: 'instant', block: 'start' })
+      }
+    })
+    return () => { cancelled = true }
+  }, [])
+
   return (
-    <section id="about" className="py-16 md:py-24" aria-labelledby="about-title">
+    <section id="about" className="overflow-x-clip scroll-mt-16 md:scroll-mt-20 py-16 md:py-24" aria-labelledby="about-title">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <AnimatedSection>
           <SectionHeading id="about-title" title="About Drake" />
@@ -57,45 +68,17 @@ function AboutSection() {
             </div>
           </AnimatedSection>
 
-          {/* Image Grid */}
-          <AnimatedSection delay={0.2}>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="aspect-square rounded-lg overflow-hidden">
-                <img
-                  src={aboutPortrait}
-                  alt="Drake — host of Forever Human"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="aspect-square rounded-lg overflow-hidden">
-                <img
-                  src={codingNighttime}
-                  alt="Drake coding at night"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="aspect-square rounded-lg overflow-hidden">
-                <img
-                  src={brazilBackdrop}
-                  alt="Drake in Brazil"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="aspect-square rounded-lg overflow-hidden">
-                <img
-                  src={readingRooftop}
-                  alt="Drake reading on a rooftop"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover"
-                />
-              </div>
+          <AnimatedSection delay={0.2} className="self-center max-lg:row-start-1">
+            <div className="fh-portrait">
+              <img
+                src={drakePhoto}
+                alt="Drake smiling on a terrace in his Forever Human jersey"
+                width={2048}
+                height={1386}
+                loading="lazy"
+                decoding="async"
+                className="block h-auto w-full"
+              />
             </div>
           </AnimatedSection>
         </div>
